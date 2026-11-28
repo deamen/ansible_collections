@@ -1,3 +1,0 @@
----
-minor_changes:
-  - install_dev_packages - add ``chezmoi`` to ``dev_packages``. On EL hosts it comes from EPEL, which must be enabled first.
