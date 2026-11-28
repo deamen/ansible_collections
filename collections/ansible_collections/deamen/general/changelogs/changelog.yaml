@@ -111,3 +111,11 @@ releases:
     fragments:
       - install-himalaya-exit-code.yml
     release_date: '2026-11-18'
+  1.4.0:
+    changes:
+      minor_changes:
+        - install_dev_packages - add ``chezmoi`` to ``dev_packages``. On EL hosts
+          it comes from EPEL, which must be enabled first.
+    fragments:
+      - install-dev-packages-chezmoi.yml
+    release_date: '2026-11-28'
