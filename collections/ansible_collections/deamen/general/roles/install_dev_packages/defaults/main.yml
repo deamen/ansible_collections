@@ -1,6 +1,8 @@
 ---
 # defaults file for install_dev_packages
 dev_packages:
+  # In Fedora and EPEL; on EL hosts EPEL must be enabled first
+  - chezmoi
   - git
   - git-core-doc
   - gh
