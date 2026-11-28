@@ -6,13 +6,15 @@ Install general development packages.
 Requirements
 ------------
 
+On EL hosts, EPEL must be enabled: ``chezmoi`` is packaged in Fedora and EPEL, not in the base repositories.
+
 
 Role Variables
 --------------
 
 | Variable           | Description                                                       |
 |--------------------|-------------------------------------------------------------------|
-| dev_packages       | Development tools, e.g. git, gh, jq.                              |
+| dev_packages       | Development tools, e.g. chezmoi, git, gh, jq.                     |
 | essential_packages | Basic tools missing from minimal images, e.g. tar, gzip, procps-ng. |
 
 

@@ -9,6 +9,10 @@
           - ansible_version.full is version('2.9', '>=')
         fail_msg: "Ansible is not installed or the version is too old"
 
+    - name: Check that chezmoi is installed by install_dev_packages
+      ansible.builtin.command: chezmoi --version
+      changed_when: false
+
     - name: Display copilot CLI version
       ansible.builtin.command: copilot --version
       register: copilot_version_result
