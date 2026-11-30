@@ -119,3 +119,12 @@ releases:
     fragments:
       - install-dev-packages-chezmoi.yml
     release_date: '2026-11-28'
+  1.5.0:
+    changes:
+      minor_changes:
+        - config_dev_runtime_env - ``aliases.sh`` wraps ``claude`` in a function that
+          passes the token from ``~/.claude_oath_token.gpg`` as ``CLAUDE_CODE_OAUTH_TOKEN``,
+          decrypting it only when ``claude`` runs.
+    fragments:
+      - claude-oauth-token.yml
+    release_date: '2026-11-30'
