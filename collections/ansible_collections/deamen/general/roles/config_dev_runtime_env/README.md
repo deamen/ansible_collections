@@ -27,6 +27,10 @@ aliases.sh exports `GPG_TTY` in interactive shells for pinentry-curses, and defi
 GPG passphrase once so gpg-agent caches both the signing and decryption subkeys, e.g. before
 `ansible_vault_pass_gpg.sh` runs `gpg --batch` or before a signed git commit.
 
+aliases.sh also wraps `claude` in a function that decrypts `~/.claude_oath_token.gpg` with `gpg_cat.sh` and passes it as
+`CLAUDE_CODE_OAUTH_TOKEN` to that one process. The token is decrypted only when `claude` runs, so sourcing aliases.sh never
+needs the GPG key. Without the file, or when decryption fails, `claude` uses the credentials stored by `/login`.
+
 Dependencies
 ------------
 

@@ -43,3 +43,19 @@ unlock_gpg() {
     echo | gpg --encrypt --default-recipient-self | gpg --decrypt --quiet >/dev/null &&
     echo "gpg-agent unlocked"
 }
+
+# Start Claude Code with the OAuth token from ~/.claude_oath_token.gpg (deployed by chezmoi).
+# The token is decrypted only when claude runs, and only claude gets it; this file stays safe to
+# source where the GPG key is missing or locked. Without the file, or when decryption fails,
+# claude falls back to the credentials stored by /login. A CLAUDE_CODE_OAUTH_TOKEN already in the
+# environment wins
+claude() {
+  local token_file="$HOME/.claude_oath_token.gpg"
+  local token
+  if [ -z "${CLAUDE_CODE_OAUTH_TOKEN}" ] && [ -f "${token_file}" ] && [ -x /usr/local/bin/gpg_cat.sh ] &&
+    token=$(/usr/local/bin/gpg_cat.sh --gpg_file "${token_file}") && [ -n "${token}" ]; then
+    CLAUDE_CODE_OAUTH_TOKEN="${token}" command claude "$@"
+  else
+    command claude "$@"
+  fi
+}
