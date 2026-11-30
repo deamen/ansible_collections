@@ -29,6 +29,8 @@ yamllint <paths>
 pre-commit run --files <paths>          # or --all-files
 ```
 
+Run molecule from the collection root the way `.github/workflows/run_ansible_molecule_test.yml` does: `molecule test --all`, or `molecule test -s <scenario>` for one scenario. Use the repo's config as is, with no environment overrides: setting `ANSIBLE_COLLECTIONS_PATH` to include `collections/` makes molecule run `ansible-galaxy collection install --force` into the source tree, which deletes the collection being tested.
+
 For collection modules and plugins, from the collection root:
 
 ```bash
