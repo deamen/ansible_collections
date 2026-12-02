@@ -1,0 +1,6 @@
+---
+bugfixes:
+  - >-
+    install_proton_pass_cli - correct the ``keyring`` key provider docs: it stores the session key in the D-Bus
+    Secret Service (for example gnome-keyring), not the kernel keyring, and also works in a container that runs an
+    unlocked Secret Service. The default stays ``fs``.

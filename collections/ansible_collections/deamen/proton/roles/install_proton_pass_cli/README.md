@@ -10,7 +10,8 @@ Requirements
 
 - Fact gathering must be enabled; the role uses `ansible_facts['env']['HOME']` and `ansible_facts['architecture']` (`x86_64` or `aarch64`).
 - `~/.bashrc` must source the files in `~/.bashrc.d`, as Fedora's default `.bashrc` does.
-- The default `fs` key provider stores the session encryption key in plaintext `local.key` next to the encrypted session in `~/.local/share/proton-pass-cli/.session`. Use `keyring` on hosts that can reach the kernel keyring; containers cannot.
+- The default `fs` key provider stores the session encryption key in plaintext `local.key` next to the encrypted session in `~/.local/share/proton-pass-cli/.session`, and needs no Secret Service.
+- The `keyring` key provider stores the session key in the D-Bus Secret Service (for example gnome-keyring), so nothing readable is left on disk. The Secret Service must be running and unlocked before `pass-cli login`; this also works in a container that runs one, such as one set up by `deamen.general.configure_keyring`. If the keyring is not persistent (for example a tmpfs keyring reset on every container start), the session is lost with it and `pass-cli login` must be run again.
 
 Sign in after the role has run, in a new login shell:
 
