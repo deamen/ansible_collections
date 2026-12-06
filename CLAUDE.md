@@ -59,7 +59,8 @@ See `RELEASING.md` for the full process. Each collection uses [antsibull-changel
 See `docs/decisions/0001-record-decisions-and-design-docs.md`.
 
 - Key decisions go in `docs/decisions/NNNN-<collection>-<topic>.md` at the repo root, in MADR format, in the same PR as the change. Suggest one when a change makes a choice that code, comments and the changelog don't explain.
-- A collection gets `docs/design.md` only when its flow can't be understood from its role READMEs. It ships to Galaxy, so public content only. When a PR changes the flow a design doc describes, update the design doc in the same PR.
+- A collection gets `docs/design.md` only when its flow can't be understood from its role READMEs. It ships to Galaxy, so public content only. When a PR changes the flow a design doc describes, update the design doc in the same PR. `.github/workflows/check_design_doc.yml` fails a PR that changes `plugins/`, `roles/` or `playbooks/` in a collection with a `docs/design.md` without changing it; label the PR `skip-design-doc` when the design is unaffected.
+- Fill in the Docs section of `.github/pull_request_template.md` in every PR body, including PRs opened with `gh pr create --body`, which skips the template.
 - Never edit a decision record to reverse it: write a new one and mark the old one `superseded by NNNN`.
 
 ## Secrets

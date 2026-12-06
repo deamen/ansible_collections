@@ -35,8 +35,11 @@ jobs:
   changelog-lint:
     uses: ./.github/workflows/run_changelog_lint.yml
 
+  design-doc:
+    uses: ./.github/workflows/check_design_doc.yml
+
   # The single required check. Fails if any job it needs failed or was cancelled;
-  # skipped jobs (e.g. a PR labeled skip-changelog) count as passing.
+  # skipped jobs (e.g. a PR labeled skip-changelog or skip-design-doc) count as passing.
   pr-checks:
     if: always()
     needs:
@@ -46,6 +49,7 @@ jobs:
       - molecule
       - changelog-fragment
       - changelog-lint
+      - design-doc
     runs-on: ubuntu-latest
     steps:
       - name: Check job results
