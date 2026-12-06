@@ -10,7 +10,9 @@ Requirements
 
 - Fact gathering must be enabled; the role uses `ansible_facts['env']['HOME']` and `ansible_facts['architecture']`.
 - `~/.bashrc` must source the files in `~/.bashrc.d`, as Fedora's default `.bashrc` does.
-- The default `unsafe_file` credentials store keeps the session in plaintext `~/.local/share/proton-drive-cli/auth-session.json`. Use `keychain` where an OS secret store such as GNOME Keyring is available.
+- The default `unsafe_file` credentials store keeps the session in plaintext `~/.local/share/proton-drive-cli/auth-session.json`, and needs no Secret Service.
+- The `keychain` credentials store keeps the session in the D-Bus Secret Service (for example gnome-keyring) through libsecret, so the session is not written to disk. libsecret must be installed and the Secret Service running and unlocked before `proton-drive auth login`; this also works in a container that runs one, such as one set up by `deamen.general.configure_keyring`. If the keyring is not persistent (for example a tmpfs keyring reset on every container start), the session is lost with it and `proton-drive auth login` must be run again.
+- The `pass` credentials store keeps the session in [password-store](https://www.passwordstore.org/), which must be set up for the user.
 
 Sign in after the role has run, in a new login shell:
 

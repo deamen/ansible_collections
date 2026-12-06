@@ -17,8 +17,16 @@ argument_specs:
       proton_drive_cli_credentials_store:
         description:
           - Where the CLI keeps the authenticated session, exported as C(PROTON_DRIVE_CREDENTIALS_STORE).
-          - C(keychain) needs an OS secret store such as libsecret, C(pass) needs password-store.
-          - C(unsafe_file) stores the session in plaintext C(~/.local/share/proton-drive-cli/auth-session.json).
+          - >-
+            C(keychain) stores the session in the D-Bus Secret Service (for example gnome-keyring) through libsecret,
+            so the session is not written to disk. libsecret must be installed and the Secret Service running and unlocked
+            before C(proton-drive auth login), which also works in a container that runs one, such as one set up by the
+            C(deamen.general.configure_keyring) role. If the keyring is not persistent, the session is lost with it and
+            C(proton-drive auth login) must be run again.
+          - C(pass) stores the session in password-store, which must be set up for the user.
+          - >-
+            C(unsafe_file) stores the session in plaintext C(~/.local/share/proton-drive-cli/auth-session.json), and
+            needs no Secret Service.
         type: str
         choices:
           - keychain
