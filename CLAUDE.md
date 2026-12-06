@@ -54,6 +54,14 @@ See `RELEASING.md` for the full process. Each collection uses [antsibull-changel
 - Validate fragments with `antsibull-changelog lint` from the collection root.
 - To release: `helper_scripts/prepare_release.py -c <namespace.collection>` bumps `version` in `galaxy.yml` from the fragments (or `--version x.y.z`) and runs `antsibull-changelog release`; commit and push, then `helper_scripts/release.py -c <namespace.collection>` pushes the `release_<namespace>.<collection>_v<version>` tag. Pushing a tag publishes to Galaxy, so only run `release.py` when asked.
 
+## Decisions and design docs
+
+See `docs/decisions/0001-record-decisions-and-design-docs.md`.
+
+- Key decisions go in `docs/decisions/NNNN-<collection>-<topic>.md` at the repo root, in MADR format, in the same PR as the change. Suggest one when a change makes a choice that code, comments and the changelog don't explain.
+- A collection gets `docs/design.md` only when its flow can't be understood from its role READMEs. It ships to Galaxy, so public content only. When a PR changes the flow a design doc describes, update the design doc in the same PR.
+- Never edit a decision record to reverse it: write a new one and mark the old one `superseded by NNNN`.
+
 ## Secrets
 
 Secrets are stored with Ansible Vault, never in plain text. See `.claude/rules/ansible-style.md` for the `vars`/`vault` layout.
