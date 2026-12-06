@@ -1,0 +1,38 @@
+name: Check design doc
+on:
+  workflow_call:
+
+jobs:
+  check_design_doc:
+    name: Require design doc update
+    runs-on: ubuntu-latest
+    # Add the skip-design-doc label to a PR that does not change the flow a design doc describes
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'skip-design-doc') }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          show-progress: false
+
+      - name: Check each changed collection with a design doc updates it
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-only "origin/${BASE_REF}...HEAD")
+          # Collections whose behaviour changed: plugins/, roles/ or playbooks/
+          collections=$(echo "$changed" | grep -oP '^collections/ansible_collections/[^/]+/[^/]+(?=/(plugins|roles|playbooks)/)' | sort -u)
+          rc=0
+          for collection in $collections; do
+            # Only collections that have a design doc are checked
+            if [ ! -f "${collection}/docs/design.md" ]; then
+              continue
+            fi
+            if echo "$changed" | grep -qxF "${collection}/docs/design.md"; then
+              echo "OK: $collection updates docs/design.md"
+            else
+              echo "::error::$collection changed but its docs/design.md did not; update it, or label the PR skip-design-doc if the design is unaffected"
+              rc=1
+            fi
+          done
+          exit $rc
