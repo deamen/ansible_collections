@@ -1,0 +1,9 @@
+---
+- name: Deploy the RuneScape Dragonwilds dedicated server
+  hosts: rsdw_servers
+  become: true
+
+  tasks:
+    - name: Deploy the RuneScape Dragonwilds dedicated server
+      ansible.builtin.include_role:
+        name: deamen.games.rsdw_server

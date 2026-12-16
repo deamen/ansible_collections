@@ -1,0 +1,19 @@
+---
+ancestor: null
+releases:
+  1.0.0:
+    changes:
+      minor_changes:
+        - Add the ``deploy_rsdw_server`` playbook, which runs the ``rsdw_server``
+          role on the ``rsdw_servers`` group.
+      release_summary: Initial release of the ``deamen.games`` collection, which holds
+        roles and playbooks to build and run game servers with rootless podman.
+    fragments:
+      - initial-release.yml
+    objects:
+      role:
+        - description: Build and run a RuneScape Dragonwilds dedicated server with
+            rootless podman.
+          name: rsdw_server
+          namespace: null
+    release_date: '2026-12-16'

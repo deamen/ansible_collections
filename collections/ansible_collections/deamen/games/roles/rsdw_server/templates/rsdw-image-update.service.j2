@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Rebuild the RuneScape: Dragonwilds server image when Steam has an update
+
+[Service]
+Type=oneshot
+Environment=RSDW_IMAGE_MAX_AGE_DAYS={{ rsdw_image_max_age_days }}
+ExecStart={{ rsdw_user_home }}/image_builder/container/fedora/update_fedora-rsdw.sh
+# A rebuild pulls several GB from Steam
+TimeoutStartSec=2h

@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Check for RuneScape: Dragonwilds server updates
+
+[Timer]
+OnCalendar={{ rsdw_image_update_on_calendar }}
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

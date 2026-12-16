@@ -1,0 +1,11 @@
+---
+# handlers file for rsdw_server
+
+- name: Restart rsdw
+  ansible.builtin.systemd_service:
+    name: rsdw.service
+    state: restarted
+    scope: user
+  become: true
+  become_user: "{{ rsdw_user }}"
+  environment: "{{ rsdw_user_env }}"

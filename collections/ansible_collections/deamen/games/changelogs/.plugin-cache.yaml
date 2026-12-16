@@ -1,0 +1,26 @@
+objects:
+  role:
+    rsdw_server:
+      description: Build and run a RuneScape Dragonwilds dedicated server with rootless
+        podman.
+      name: rsdw_server
+      version_added: 1.0.0
+plugins:
+  become: {}
+  cache: {}
+  callback: {}
+  cliconf: {}
+  connection: {}
+  eda_event_filter: {}
+  eda_event_source: {}
+  filter: {}
+  httpapi: {}
+  inventory: {}
+  lookup: {}
+  module: {}
+  netconf: {}
+  shell: {}
+  strategy: {}
+  test: {}
+  vars: {}
+version: 1.0.0
