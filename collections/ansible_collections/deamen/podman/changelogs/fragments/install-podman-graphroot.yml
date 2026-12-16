@@ -1,6 +1,0 @@
----
-minor_changes:
-  - >-
-    install_podman - add the optional ``podman_user.graphroot`` to move the podman user's rootless container storage,
-    for example onto a dedicated volume. It sets ``graphroot`` in the user's ``storage.conf`` and, when SELinux is
-    enabled, labels the directory like ``/var/lib/containers/storage``.

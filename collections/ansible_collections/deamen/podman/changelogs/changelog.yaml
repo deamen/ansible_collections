@@ -29,3 +29,13 @@ releases:
         - install_podman - apply a podman-in-podman workaround when running inside
           a container.
     release_date: '2026-04-10'
+  1.1.0:
+    changes:
+      minor_changes:
+        - install_podman - add the optional ``podman_user.graphroot`` to move the
+          podman user's rootless container storage, for example onto a dedicated volume.
+          It sets ``graphroot`` in the user's ``storage.conf`` and, when SELinux is
+          enabled, labels the directory like ``/var/lib/containers/storage``.
+    fragments:
+      - install-podman-graphroot.yml
+    release_date: '2026-12-16'
