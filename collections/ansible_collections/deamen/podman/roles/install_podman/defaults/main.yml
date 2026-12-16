@@ -9,5 +9,8 @@ podman_user:
   group: "podman"
   uid: 5000
   gid: 5000
+  # Optional, unset by default: the user's rootless container storage, e.g.
+  # /var/lib/containers/podman/storage to keep it off the root filesystem
+  # graphroot: /var/lib/containers/podman/storage
 
 emulate_docker: false

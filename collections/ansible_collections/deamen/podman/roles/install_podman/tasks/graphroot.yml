@@ -1,0 +1,69 @@
+---
+# Moves the podman user's rootless container storage to podman_user.graphroot,
+# for example onto a dedicated volume. Images in the old location are not moved.
+
+- name: Install the SELinux management tools
+  ansible.builtin.package:
+    name: policycoreutils-python-utils
+    state: present
+
+- name: Gather SELinux facts
+  ansible.builtin.setup:
+    gather_subset:
+      - "!all"
+      - "!min"
+      - selinux
+
+- name: Create the storage directory
+  ansible.builtin.file:
+    path: "{{ podman_user.graphroot }}"
+    state: directory
+    owner: "{{ podman_user.name }}"
+    group: "{{ podman_user.group }}"
+    mode: "0700"
+
+# Rootless storage outside the user's home needs the labels of the system
+# storage, or containers can't use their image layers
+- name: Label the storage like /var/lib/containers/storage
+  when: ansible_facts.selinux.status == 'enabled'
+  block:
+    - name: List the local SELinux file context equivalences
+      ansible.builtin.command:
+        cmd: semanage fcontext --list --locallist
+      register: podman_fcontext_list
+      changed_when: false
+
+    - name: Add the SELinux file context equivalence
+      ansible.builtin.command:
+        cmd: semanage fcontext --add --equal /var/lib/containers/storage {{ podman_user.graphroot }}
+      when: (podman_user.graphroot ~ ' = /var/lib/containers/storage') not in podman_fcontext_list.stdout
+      changed_when: true
+
+    - name: Apply the SELinux labels to the storage
+      ansible.builtin.command:
+        cmd: restorecon -R -v {{ podman_user.graphroot }}
+      register: podman_restorecon
+      changed_when: podman_restorecon.stdout | length > 0
+
+- name: Create the user's containers config directory
+  ansible.builtin.file:
+    path: "{{ podman_user_home }}/{{ item }}"
+    state: directory
+    owner: "{{ podman_user.name }}"
+    group: "{{ podman_user.group }}"
+    mode: "0755"
+  loop:
+    - .config
+    - .config/containers
+
+# ini_file rather than a template keeps any other settings in the file
+- name: Set graphroot in the user's storage.conf
+  community.general.ini_file:
+    path: "{{ podman_user_home }}/.config/containers/storage.conf"
+    section: storage
+    option: graphroot
+    value: '"{{ podman_user.graphroot }}"'
+    state: present
+    owner: "{{ podman_user.name }}"
+    group: "{{ podman_user.group }}"
+    mode: "0644"
