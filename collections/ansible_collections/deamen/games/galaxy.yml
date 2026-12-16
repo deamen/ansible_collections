@@ -1,0 +1,25 @@
+---
+namespace: deamen
+name: games
+version: 1.0.0
+readme: README.md
+authors:
+  - Song Tang <stang@mmz.au>
+description: >
+  Ansible collection to build and run game servers with rootless podman.
+license:
+  - GPL-3.0-or-later
+tags:
+  - application
+  - games
+  - podman
+  - containers
+dependencies:
+  ansible.posix: ">=1.5.0"
+  community.general: ">=9.0.0"
+  deamen.podman: ">=1.1.0,<2.0.0"
+repository: https://github.com/deamen/ansible_collections
+documentation: https://github.com/deamen/ansible_collections/blob/master/collections/ansible_collections/deamen/games/README.md
+homepage: https://github.com/deamen/ansible_collections/tree/master/collections/ansible_collections/deamen/games
+issues: https://github.com/deamen/ansible_collections/issues
+build_ignore: []

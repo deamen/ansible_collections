@@ -1,0 +1,90 @@
+---
+argument_specs:
+  main:
+    short_description: Build and run a RuneScape Dragonwilds dedicated server with rootless podman.
+    description:
+      - >-
+        Set up O(rsdw_user) with C(deamen.podman.install_podman), build the C(fedora-rsdw) image from
+        C(image_builder) on the host and run it as the C(rsdw.service) user service from a quadlet.
+      - >-
+        The image holds Jagex's server files, so it is never pushed to a registry. The C(rsdw-image-update.timer)
+        user timer rebuilds it when Steam has a new server build or the image is older than O(rsdw_image_max_age_days),
+        then C(podman auto-update) restarts the server on it.
+      - >-
+        Only the keys in O(rsdw_server_settings) and the passwords are set in C(DedicatedServer.ini), with the server
+        stopped, because the server writes the file back when it stops.
+      - Opens UDP 7777 and 8888 in firewalld.
+    version_added: 1.0.0
+    author:
+      - Song Tang <stang@mmz.au>
+    options:
+      rsdw_admin_password:
+        description:
+          - C(AdminPassword), which grants Server Management in the in-game pause menu. Left out of the ini when not set.
+        type: str
+        no_log: true
+      rsdw_container_gid:
+        description:
+          - GID of the C(rsdw) user inside the image.
+        type: int
+        default: 1000
+      rsdw_container_uid:
+        description:
+          - UID of the C(rsdw) user inside the image, which runs the server.
+        type: int
+        default: 1000
+      rsdw_data_dir:
+        description:
+          - >-
+            Host directory mounted at C(/opt/jagex/rsdw_data), holding C(Config/LinuxServer/DedicatedServer.ini),
+            C(SaveGames/) and C(Logs/). It is owned by the image's C(rsdw) user as mapped on the host.
+        type: path
+        default: /srv/data/dragonwilds
+      rsdw_firewalld_zone:
+        description:
+          - firewalld zone in which UDP 7777 and 8888 are opened.
+        type: str
+        default: public
+      rsdw_image:
+        description:
+          - Name of the image built by C(image_builder).
+        type: str
+        default: quay.io/deamen/fedora-rsdw-amd64:latest
+      rsdw_image_builder_repo:
+        description:
+          - Git repository of C(image_builder).
+        type: str
+        default: https://github.com/deamen/image_builder.git
+      rsdw_image_builder_version:
+        description:
+          - Branch, tag or commit of C(image_builder) to build from.
+        type: str
+        default: master
+      rsdw_image_max_age_days:
+        description:
+          - Age in days after which the image is rebuilt even without a game update, so Fedora updates get in.
+        type: int
+        default: 7
+      rsdw_image_update_on_calendar:
+        description:
+          - systemd C(OnCalendar) of the image update timer.
+        type: str
+        default: "*-*-* 00/2:30:00"
+      rsdw_server_settings:
+        description:
+          - >-
+            Keys set in C([/Script/Dominion.DedicatedServerSettings]) of C(DedicatedServer.ini), for example
+            C(ServerName) and C(DefaultWorldName).
+          - C(OwnerId), the Player ID at the bottom of the in-game Settings menu, is required.
+        type: dict
+        required: true
+      rsdw_user:
+        description:
+          - Rootless user that builds the image and runs the server. Must match C(podman_user.name).
+        type: str
+        default: podman
+      rsdw_world_password:
+        description:
+          - C(WorldPassword), the join password. An open world when not set.
+        type: str
+        no_log: true

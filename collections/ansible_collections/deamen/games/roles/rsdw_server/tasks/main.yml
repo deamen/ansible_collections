@@ -1,0 +1,252 @@
+---
+# tasks file for rsdw_server
+
+- name: Check that OwnerId is set
+  ansible.builtin.assert:
+    that:
+      - rsdw_server_settings.OwnerId is defined
+      - rsdw_server_settings.OwnerId | length > 0
+    fail_msg: >-
+      Set rsdw_server_settings.OwnerId to the Player ID shown at the bottom of
+      the in-game Settings menu. The server does not start without it.
+
+# Creates rsdw_user, enables lingering for it and, with podman_user.graphroot,
+# moves its container storage. podman_user.name must be rsdw_user.
+- name: Install podman and set up its user
+  ansible.builtin.include_role:
+    name: deamen.podman.install_podman
+
+- name: Install the packages to build and run the image
+  ansible.builtin.package:
+    name:
+      - buildah
+      - git-core
+      - acl # lets Ansible become the unprivileged rsdw_user
+      - firewalld
+    state: present
+
+- name: Look up the user
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ rsdw_user }}"
+
+- name: Look up the user's subordinate UID and GID ranges
+  ansible.builtin.command:
+    cmd: awk -F':' '$1 == "{{ rsdw_user }}" { print $2; exit }' /etc/{{ item }}
+  loop:
+    - subuid
+    - subgid
+  register: rsdw_subid
+  changed_when: false
+
+- name: Set the user's facts
+  ansible.builtin.set_fact:
+    rsdw_user_uid: "{{ ansible_facts.getent_passwd[rsdw_user][1] }}"
+    rsdw_user_home: "{{ ansible_facts.getent_passwd[rsdw_user][4] }}"
+    # Inside the user namespace UID 0 is the user and 1..65536 are its
+    # subordinate IDs, so container UID n is host UID subuid_start + n - 1
+    rsdw_host_uid: "{{ rsdw_subid.results[0].stdout | int + rsdw_container_uid - 1 }}"
+    rsdw_host_gid: "{{ rsdw_subid.results[1].stdout | int + rsdw_container_gid - 1 }}"
+
+- name: Check that the user has subordinate IDs
+  ansible.builtin.assert:
+    that:
+      - rsdw_subid.results[0].stdout | length > 0
+      - rsdw_subid.results[1].stdout | length > 0
+    fail_msg: "{{ rsdw_user }} has no entry in /etc/subuid or /etc/subgid, rootless podman needs one"
+
+- name: Set the user's environment for systemctl --user and podman
+  ansible.builtin.set_fact:
+    rsdw_user_env:
+      XDG_RUNTIME_DIR: "/run/user/{{ rsdw_user_uid }}"
+      DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ rsdw_user_uid }}/bus"
+
+- name: Create the user's container and systemd config directories
+  ansible.builtin.file:
+    path: "{{ rsdw_user_home }}/{{ item }}"
+    state: directory
+    owner: "{{ rsdw_user }}"
+    group: "{{ rsdw_user }}"
+    mode: "0755"
+  loop:
+    - .config
+    - .config/containers
+    - .config/containers/systemd
+    - .config/systemd
+    - .config/systemd/user
+
+# Data volume. Owned by the container's rsdw user as mapped on the host, so the
+# server can write to it and its prepare script has nothing to chown.
+
+- name: Create the data directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ rsdw_host_uid }}"
+    group: "{{ rsdw_host_gid }}"
+    mode: "0755"
+  loop:
+    - "{{ rsdw_data_dir }}"
+    - "{{ rsdw_data_dir }}/Config"
+    - "{{ rsdw_data_dir }}/Config/LinuxServer"
+    - "{{ rsdw_data_dir }}/SaveGames"
+
+- name: Collect the ini settings
+  ansible.builtin.set_fact:
+    rsdw_ini_settings: >-
+      {{ [{'section': 'SectionsToSave', 'option': 'bCanSaveAllSections', 'value': 'true'}]
+         + (rsdw_server_settings | dict2items(key_name='option', value_name='value')
+            | map('combine', {'section': '/Script/Dominion.DedicatedServerSettings'}) | list)
+         + ([{'section': '/Script/Dominion.DedicatedServerSettings', 'option': 'AdminPassword',
+              'value': rsdw_admin_password}] if rsdw_admin_password is defined else [])
+         + ([{'section': '/Script/Dominion.DedicatedServerSettings', 'option': 'WorldPassword',
+              'value': rsdw_world_password}] if rsdw_world_password is defined else []) }}
+  no_log: true
+
+# The server writes its config back when it stops, so it must be stopped
+# before the ini is changed or the change is lost.
+
+- name: Check whether the ini settings change
+  community.general.ini_file:
+    path: "{{ rsdw_data_dir }}/Config/LinuxServer/DedicatedServer.ini"
+    section: "{{ item.section }}"
+    option: "{{ item.option }}"
+    value: "{{ item.value }}"
+    no_extra_spaces: true
+    create: true
+    owner: "{{ rsdw_host_uid }}"
+    group: "{{ rsdw_host_gid }}"
+    mode: "0640"
+  loop: "{{ rsdw_ini_settings }}"
+  check_mode: true
+  register: rsdw_ini_check
+  no_log: true
+
+# Not a handler: the server must stop before the file changes, not after
+- name: Change the ini settings # noqa: no-handler
+  when: rsdw_ini_check is changed
+  block:
+    - name: Stop the server before changing its config
+      ansible.builtin.systemd_service:
+        name: rsdw.service
+        state: stopped
+        scope: user
+      become: true
+      become_user: "{{ rsdw_user }}"
+      environment: "{{ rsdw_user_env }}"
+      failed_when: false # not deployed yet on the first run
+
+    - name: Set the ini settings
+      community.general.ini_file:
+        path: "{{ rsdw_data_dir }}/Config/LinuxServer/DedicatedServer.ini"
+        section: "{{ item.section }}"
+        option: "{{ item.option }}"
+        value: "{{ item.value }}"
+        no_extra_spaces: true
+        create: true
+        owner: "{{ rsdw_host_uid }}"
+        group: "{{ rsdw_host_gid }}"
+        mode: "0640"
+      loop: "{{ rsdw_ini_settings }}"
+      no_log: true
+      notify: Restart rsdw
+
+# Image
+
+- name: Check out image_builder
+  ansible.builtin.git:
+    repo: "{{ rsdw_image_builder_repo }}"
+    dest: "{{ rsdw_user_home }}/image_builder"
+    version: "{{ rsdw_image_builder_version }}"
+  become: true
+  become_user: "{{ rsdw_user }}"
+
+- name: Install the image update units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ rsdw_user_home }}/.config/systemd/user/{{ item }}"
+    owner: "{{ rsdw_user }}"
+    group: "{{ rsdw_user }}"
+    mode: "0644"
+  loop:
+    - rsdw-image-update.service
+    - rsdw-image-update.timer
+
+- name: Install the server quadlet
+  ansible.builtin.template:
+    src: rsdw.container.j2
+    dest: "{{ rsdw_user_home }}/.config/containers/systemd/rsdw.container"
+    owner: "{{ rsdw_user }}"
+    group: "{{ rsdw_user }}"
+    mode: "0644"
+  notify: Restart rsdw
+
+- name: Reload the user's systemd units
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+    scope: user
+  become: true
+  become_user: "{{ rsdw_user }}"
+  environment: "{{ rsdw_user_env }}"
+  changed_when: false
+
+- name: Check whether the image exists
+  ansible.builtin.command:
+    cmd: podman image exists {{ rsdw_image }}
+  become: true
+  become_user: "{{ rsdw_user }}"
+  environment: "{{ rsdw_user_env }}"
+  register: rsdw_image_exists
+  changed_when: false
+  failed_when: rsdw_image_exists.rc not in [0, 1]
+
+# Through the unit rather than by running the script, so it runs in the user's
+# systemd session like the timer does. Pulls several GB from Steam.
+- name: Build the image
+  ansible.builtin.systemd_service:
+    name: rsdw-image-update.service
+    state: started
+    scope: user
+  become: true
+  become_user: "{{ rsdw_user }}"
+  environment: "{{ rsdw_user_env }}"
+  when: rsdw_image_exists.rc != 0
+  async: 7200
+  poll: 30
+
+- name: Enable the image update timer
+  ansible.builtin.systemd_service:
+    name: rsdw-image-update.timer
+    enabled: true
+    state: started
+    scope: user
+  become: true
+  become_user: "{{ rsdw_user }}"
+  environment: "{{ rsdw_user_env }}"
+
+# Restarts the server now if its quadlet or config changed, so the task below
+# doesn't start it only for the handler to restart it at the end
+- name: Apply config changes
+  ansible.builtin.meta: flush_handlers
+
+# Quadlet units are generated, so they can't be enabled: [Install] in the
+# .container file starts it at boot
+- name: Start the server
+  ansible.builtin.systemd_service:
+    name: rsdw.service
+    state: started
+    scope: user
+  become: true
+  become_user: "{{ rsdw_user }}"
+  environment: "{{ rsdw_user_env }}"
+
+- name: Open the server ports
+  ansible.posix.firewalld:
+    port: "{{ item }}/udp"
+    zone: "{{ rsdw_firewalld_zone }}"
+    permanent: true
+    immediate: true
+    state: enabled
+  loop:
+    - 7777 # game
+    - 8888 # beacon

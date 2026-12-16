@@ -1,0 +1,20 @@
+---
+galaxy_info:
+    author: Song Tang <stang@mmz.au>
+    description: Build and run a RuneScape Dragonwilds dedicated server with rootless podman
+    company: Yobibyte
+    license: GPL-3.0-or-later
+
+    min_ansible_version: "2.14"
+
+    platforms:
+        - name: Fedora
+          versions:
+              - all
+
+    galaxy_tags:
+        - games
+        - podman
+        - runescape
+
+dependencies: []

@@ -1,0 +1,33 @@
+---
+# defaults file for rsdw_server
+
+# UID and GID of the rsdw user inside the image, the server runs as it
+rsdw_container_gid: 1000
+rsdw_container_uid: 1000
+
+# Config/, SaveGames/ and Logs/ of the server, mounted at /opt/jagex/rsdw_data.
+# Best as a Btrfs subvolume, so it can be snapshotted on its own.
+rsdw_data_dir: /srv/data/dragonwilds
+
+# UDP 7777 (game) and 8888 (beacon) are opened in this zone. They are fixed:
+# the server advertises the port it listens on, so they can't be remapped.
+rsdw_firewalld_zone: public
+
+# Built on the host by rsdw-image-update.service and never pushed: it holds
+# Jagex's server files.
+rsdw_image: quay.io/deamen/fedora-rsdw-amd64:latest
+
+# image_builder checkout the image is built from
+rsdw_image_builder_repo: https://github.com/deamen/image_builder.git
+rsdw_image_builder_version: master
+
+# Age in days after which the image is rebuilt even without a game update, so
+# Fedora updates get in
+rsdw_image_max_age_days: 7
+
+# How often to check Steam for a new server build (systemd OnCalendar)
+rsdw_image_update_on_calendar: "*-*-* 00/2:30:00"
+
+# Rootless user that builds the image and runs the server. Created by
+# deamen.podman.install_podman, so it must match podman_user.name.
+rsdw_user: podman

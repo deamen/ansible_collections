@@ -1,0 +1,26 @@
+# {{ ansible_managed }}
+[Unit]
+Description=RuneScape: Dragonwilds dedicated server
+
+[Container]
+# Built on this host by rsdw-image-update.service, never pulled
+Image={{ rsdw_image }}
+Pull=never
+ContainerName=rsdw
+# rsdw-image-update.service runs `podman auto-update` after a rebuild, which
+# restarts this unit when the local image has changed
+AutoUpdate=local
+# Fixed ports: the server advertises the port it listens on
+PublishPort=7777:7777/udp
+PublishPort=8888:8888/udp
+Volume={{ rsdw_data_dir }}:/opt/jagex/rsdw_data:Z
+# Longer than rsdw.service's TimeoutStopSec=60 inside the container, so the
+# server gets its full save window
+StopTimeout=70
+
+[Service]
+Restart=on-failure
+TimeoutStopSec=90
+
+[Install]
+WantedBy=default.target
