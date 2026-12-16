@@ -15,14 +15,14 @@
   ansible.builtin.package:
     name: "{{ podman_docker_pkgs }}"
     state: present
-  when: emulate_docker
+  when: emulate_docker | bool
 
 - name: Ensure group for podman exists with correct gid
   ansible.builtin.group:
     name: "{{ podman_user.group }}"
     state: present
     gid: "{{ podman_user.gid }}"
-  when: not container_check_result.is_container
+  when: not (container_check_result.is_container | bool)
 
 - name: Ensure podman user exists
   ansible.builtin.user:
@@ -33,7 +33,7 @@
     home: "{{ podman_user.home | default('/home/' + podman_user.name) }}"
     state: present
     create_home: true
-  when: not container_check_result.is_container
+  when: not (container_check_result.is_container | bool)
 
 - name: Check linger status for podman user
   ansible.builtin.command:
@@ -41,7 +41,7 @@
   register: linger_check
   failed_when: false
   changed_when: false
-  when: not container_check_result.is_container
+  when: not (container_check_result.is_container | bool)
 
 - name: Enable linger for podman user
   ansible.builtin.command:
@@ -49,8 +49,17 @@
   register: linger_enable
   changed_when: linger_check.stdout != 'yes' and linger_enable.rc == 0
   when:
-    - not container_check_result.is_container
+    - not (container_check_result.is_container | bool)
     - linger_check.stdout != 'yes'
+
+- name: Configure the podman user's container storage
+  ansible.builtin.include_tasks:
+    file: graphroot.yml
+  vars:
+    podman_user_home: "{{ podman_user.home | default('/home/' + podman_user.name) }}"
+  when:
+    - not (container_check_result.is_container | bool)
+    - podman_user.graphroot is defined
 
 # This is required by docker privileged mode on windows
 # Don't need this on apple container
@@ -60,7 +69,7 @@
   register: newuidmap_caps
   changed_when: false
   failed_when: false
-  when: container_check_result.is_container
+  when: container_check_result.is_container | bool
 
 - name: Set cap_setuid on newuidmap binary for podman in container
   community.general.capabilities:
@@ -68,7 +77,7 @@
     capability: cap_setuid+eip
     state: present
   when:
-    - container_check_result.is_container
+    - container_check_result.is_container | bool
     - "'cap_setuid=eip' not in (newuidmap_caps.stdout | default(''))"
 
 # This is required by docker privileged mode on windows
@@ -79,7 +88,7 @@
   register: newgidmap_caps
   changed_when: false
   failed_when: false
-  when: container_check_result.is_container
+  when: container_check_result.is_container | bool
 
 - name: Set cap_setgid on newgidmap binary for podman in container
   community.general.capabilities:
@@ -87,14 +96,14 @@
     capability: cap_setgid+eip
     state: present
   when:
-    - container_check_result.is_container
+    - container_check_result.is_container | bool
     - "'cap_setgid=eip' not in (newgidmap_caps.stdout | default(''))"
 
 # Ensure the user that runs podman inside container has its id mapped to a range that is maxium 65536, this fix the error:
 # ERRO[0000] running /usr/bin/newuidmap 62 0 1000 1 1 524288 65536: newuidmap: write to uid_map failed: Operation not permitted
 # Error: cannot set up namespace using "/usr/bin/newuidmap": exit status 1
 - name: Apply podman in podman subuid/subgid workaround for rootless containers
-  when: container_check_result.is_container
+  when: container_check_result.is_container | bool
   block:
     - name: Update first entry in /etc/subuid
       ansible.builtin.lineinfile:
