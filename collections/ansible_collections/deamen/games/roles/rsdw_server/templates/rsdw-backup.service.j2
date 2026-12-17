@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Back up the RuneScape: Dragonwilds world
+
+[Service]
+Type=oneshot
+ExecStart={{ rsdw_user_home }}/.local/bin/rsdw-backup timer

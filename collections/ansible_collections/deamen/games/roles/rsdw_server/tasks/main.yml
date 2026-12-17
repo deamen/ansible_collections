@@ -74,6 +74,8 @@
     - .config/containers/systemd
     - .config/systemd
     - .config/systemd/user
+    - .local
+    - .local/bin
 
 # Data volume. Owned by the container's rsdw user as mapped on the host, so the
 # server can write to it and its prepare script has nothing to chown.
@@ -151,6 +153,38 @@
       no_log: true
       notify: Restart rsdw
 
+# Backups. Before the quadlet: rsdw.service runs rsdw-backup before it starts.
+
+- name: Create the backup directory
+  ansible.builtin.file:
+    path: "{{ rsdw_backup_dir }}"
+    state: directory
+    owner: "{{ rsdw_user }}"
+    group: "{{ rsdw_user }}"
+    mode: "0750"
+
+- name: Install the backup and revert scripts
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ rsdw_user_home }}/.local/bin/{{ item }}"
+    owner: "{{ rsdw_user }}"
+    group: "{{ rsdw_user }}"
+    mode: "0755"
+  loop:
+    - rsdw-backup
+    - rsdw-revert
+
+- name: Install the backup units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ rsdw_user_home }}/.config/systemd/user/{{ item }}"
+    owner: "{{ rsdw_user }}"
+    group: "{{ rsdw_user }}"
+    mode: "0644"
+  loop:
+    - rsdw-backup.service
+    - rsdw-backup.timer
+
 # Image
 
 - name: Check out image_builder
@@ -217,6 +251,16 @@
 - name: Enable the image update timer
   ansible.builtin.systemd_service:
     name: rsdw-image-update.timer
+    enabled: true
+    state: started
+    scope: user
+  become: true
+  become_user: "{{ rsdw_user }}"
+  environment: "{{ rsdw_user_env }}"
+
+- name: Enable the backup timer
+  ansible.builtin.systemd_service:
+    name: rsdw-backup.timer
     enabled: true
     state: started
     scope: user

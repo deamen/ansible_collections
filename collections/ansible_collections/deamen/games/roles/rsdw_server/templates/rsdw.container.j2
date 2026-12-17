@@ -19,6 +19,9 @@ Volume={{ rsdw_data_dir }}:/opt/jagex/rsdw_data:Z
 StopTimeout=70
 
 [Service]
+# Back up the world before every start, which includes the restart after an
+# image update. "-": a failed backup doesn't keep the server down.
+ExecStartPre=-{{ rsdw_user_home }}/.local/bin/rsdw-backup start
 Restart=on-failure
 TimeoutStopSec=90
 

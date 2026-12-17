@@ -1,0 +1,121 @@
+#!/bin/bash
+# {{ ansible_managed }}
+#
+# Revert the RuneScape: Dragonwilds world to a backup.
+#
+# Usage: rsdw-revert                   list the backups
+#        rsdw-revert [--yes] ARCHIVE   restore an archive from rsdw-backup
+#        rsdw-revert [--yes] DIRECTORY restore from a copy of the data
+#                                      directory that holds SaveGames/, such
+#                                      as a btrbk snapshot
+#
+# Stops the server, backs up the current world (reason "pre-revert", so a
+# revert can itself be undone), replaces SaveGames/ and starts the server again
+# if it was running. DedicatedServer.ini is left alone: Ansible manages it. The
+# archives hold a copy for reference.
+set -euo pipefail
+
+data_dir={{ rsdw_data_dir | quote }}
+backup_dir={{ rsdw_backup_dir | quote }}
+uid={{ rsdw_container_uid | int }}
+gid={{ rsdw_container_gid | int }}
+unit=rsdw.service
+
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+export DBUS_SESSION_BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}
+
+yes=false
+if [[ ${1:-} == --yes ]]; then
+  yes=true
+  shift
+fi
+
+if [[ $# -eq 0 ]]; then
+  echo "Backups in $backup_dir, newest first:"
+  (cd "$backup_dir" && ls -1t rsdw-*.tar.gz 2> /dev/null) || echo "  none"
+  echo
+  echo "Usage: rsdw-revert [--yes] ARCHIVE|DIRECTORY"
+  exit 0
+fi
+
+src=$1
+if [[ ! -e $src ]] && [[ -e $backup_dir/$src ]]; then
+  src=$backup_dir/$src
+fi
+src=$(realpath -e -- "$src")
+
+if [[ -d $src ]]; then
+  if [[ ! -d $src/SaveGames ]]; then
+    echo "$src has no SaveGames/ directory" >&2
+    exit 1
+  fi
+  kind=directory
+elif [[ -f $src ]]; then
+  if [[ -f $src.sha256 ]]; then
+    (cd "$(dirname "$src")" && sha256sum --quiet -c "$(basename "$src").sha256")
+  fi
+  if ! tar -tzf "$src" | grep -q '^SaveGames/.'; then
+    echo "$src holds no SaveGames/" >&2
+    exit 1
+  fi
+  kind=archive
+else
+  echo "$src is neither an archive nor a directory" >&2
+  exit 1
+fi
+
+echo "Revert the world in $data_dir/SaveGames to the $kind $src."
+if ! $yes; then
+  read -r -p "This stops the server. Continue? [y/N] " answer
+  [[ $answer == [yY] ]] || exit 1
+fi
+
+staging=
+restart=false
+# On any exit: drop the lock first (the start below waits for it), remove the
+# staging directory and start the server again if this script stopped it
+finish() {
+  exec 9>&-
+  if [[ -n $staging ]]; then
+    podman unshare rm -rf "$staging"
+  fi
+  if $restart; then
+    echo "Starting $unit"
+    systemctl --user start "$unit"
+  fi
+}
+trap finish EXIT
+
+if systemctl --user is-active --quiet "$unit"; then
+  restart=true
+  echo "Stopping $unit"
+  systemctl --user stop "$unit"
+fi
+
+"$(dirname "$(realpath "$0")")"/rsdw-backup pre-revert
+
+# Held until the script exits; finish() releases it before starting the
+# server, whose pre-start backup takes the same lock
+exec 9>"$backup_dir/.lock"
+flock 9
+
+# The data directory belongs to the container's user, so only podman unshare
+# can create the staging directory in it
+staging=$(podman unshare mktemp -d -p "$data_dir" .revert-XXXXXX)
+if [[ $kind == archive ]]; then
+  podman unshare tar --numeric-owner -xzf "$src" -C "$staging" SaveGames
+else
+  podman unshare cp -a "$src/SaveGames" "$staging/SaveGames"
+fi
+# Hand the files to the container's rsdw user and swap the directories
+podman unshare sh -c '
+  set -e
+  chown -R "$1:$2" "$3/SaveGames"
+  mv "$4/SaveGames" "$3/SaveGames.old"
+  mv "$3/SaveGames" "$4/SaveGames" || { mv "$3/SaveGames.old" "$4/SaveGames"; exit 1; }
+' sh "$uid" "$gid" "$staging" "$data_dir"
+echo "Restored SaveGames/ from $src"
+
+if ! $restart; then
+  echo "$unit was not running, start it with: systemctl --user start $unit"
+fi
