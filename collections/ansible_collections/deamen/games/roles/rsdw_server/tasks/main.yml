@@ -243,7 +243,7 @@
 - name: Open the server ports
   ansible.posix.firewalld:
     port: "{{ item }}/udp"
-    zone: "{{ rsdw_firewalld_zone }}"
+    zone: "{{ rsdw_firewalld_zone | default(omit) }}"
     permanent: true
     immediate: true
     state: enabled

@@ -33,7 +33,7 @@ as the `podman` user.
   kept. The server writes the file back when it stops, so the role stops it
   before changing the file.
 - **Firewall:** UDP 7777 (game) and 8888 (beacon) are opened in
-  `rsdw_firewalld_zone`.
+  `rsdw_firewalld_zone`, or in firewalld's default zone when it is not set.
 
 Requirements
 ------------
