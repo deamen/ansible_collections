@@ -9,9 +9,10 @@ rsdw_container_uid: 1000
 # Best as a Btrfs subvolume, so it can be snapshotted on its own.
 rsdw_data_dir: /srv/data/dragonwilds
 
-# UDP 7777 (game) and 8888 (beacon) are opened in this zone. They are fixed:
-# the server advertises the port it listens on, so they can't be remapped.
-rsdw_firewalld_zone: public
+# UDP 7777 (game) and 8888 (beacon) are opened in rsdw_firewalld_zone, or in
+# firewalld's default zone when it is not set (no default here: the default
+# zone differs by system, e.g. FedoraServer). The ports are fixed: the server
+# advertises the port it listens on, so they can't be remapped.
 
 # Built on the host by rsdw-image-update.service and never pushed: it holds
 # Jagex's server files.

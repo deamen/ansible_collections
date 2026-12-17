@@ -43,8 +43,8 @@ argument_specs:
       rsdw_firewalld_zone:
         description:
           - firewalld zone in which UDP 7777 and 8888 are opened.
+          - Not set by default, which opens them in firewalld's default zone (for example C(FedoraServer)).
         type: str
-        default: public
       rsdw_image:
         description:
           - Name of the image built by C(image_builder).

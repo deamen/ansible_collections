@@ -1,0 +1,6 @@
+---
+bugfixes:
+  - >-
+    rsdw_server - open UDP 7777 and 8888 in firewalld's default zone unless ``rsdw_firewalld_zone`` is set. The ports
+    were always opened in ``public``, so they stayed closed on hosts whose interfaces are in another zone, such as
+    Fedora Server's ``FedoraServer``.
