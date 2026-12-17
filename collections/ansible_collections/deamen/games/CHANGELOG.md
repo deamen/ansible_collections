@@ -2,10 +2,20 @@
 
 **Topics**
 
+- <a href="#v1-0-1">v1\.0\.1</a>
+    - <a href="#bugfixes">Bugfixes</a>
 - <a href="#v1-0-0">v1\.0\.0</a>
     - <a href="#release-summary">Release Summary</a>
     - <a href="#minor-changes">Minor Changes</a>
     - <a href="#new-roles">New Roles</a>
+
+<a id="v1-0-1"></a>
+## v1\.0\.1
+
+<a id="bugfixes"></a>
+### Bugfixes
+
+* rsdw\_server \- open UDP 7777 and 8888 in firewalld\'s default zone unless <code>rsdw\_firewalld\_zone</code> is set\. The ports were always opened in <code>public</code>\, so they stayed closed on hosts whose interfaces are in another zone\, such as Fedora Server\'s <code>FedoraServer</code>\.
 
 <a id="v1-0-0"></a>
 ## v1\.0\.0
