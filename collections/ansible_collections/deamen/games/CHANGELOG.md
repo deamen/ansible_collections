@@ -2,12 +2,22 @@
 
 **Topics**
 
+- <a href="#v1-1-0">v1\.1\.0</a>
+    - <a href="#minor-changes">Minor Changes</a>
 - <a href="#v1-0-1">v1\.0\.1</a>
     - <a href="#bugfixes">Bugfixes</a>
 - <a href="#v1-0-0">v1\.0\.0</a>
     - <a href="#release-summary">Release Summary</a>
-    - <a href="#minor-changes">Minor Changes</a>
+    - <a href="#minor-changes-1">Minor Changes</a>
     - <a href="#new-roles">New Roles</a>
+
+<a id="v1-1-0"></a>
+## v1\.1\.0
+
+<a id="minor-changes"></a>
+### Minor Changes
+
+* rsdw\_server \- add <code>rsdw\-backup</code>\, which archives the world \(<code>SaveGames/</code>\) and <code>DedicatedServer\.ini</code> to <code>rsdw\_backup\_dir</code> before every server start and from the hourly <code>rsdw\-backup\.timer</code>\, only when the world changed\. Add <code>rsdw\-revert</code>\, which restores the world from an archive or a copy of the data directory such as a Btrfs snapshot\. New variables <code>rsdw\_backup\_dir</code>\, <code>rsdw\_backup\_keep</code> and <code>rsdw\_backup\_on\_calendar</code>\.
 
 <a id="v1-0-1"></a>
 ## v1\.0\.1
@@ -25,7 +35,7 @@
 
 Initial release of the <code>deamen\.games</code> collection\, which holds roles and playbooks to build and run game servers with rootless podman\.
 
-<a id="minor-changes"></a>
+<a id="minor-changes-1"></a>
 ### Minor Changes
 
 * Add the <code>deploy\_rsdw\_server</code> playbook\, which runs the <code>rsdw\_server</code> role on the <code>rsdw\_servers</code> group\.
