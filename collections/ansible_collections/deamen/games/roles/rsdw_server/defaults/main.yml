@@ -1,6 +1,18 @@
 ---
 # defaults file for rsdw_server
 
+# rsdw-backup writes archives of SaveGames/ and DedicatedServer.ini here, owned
+# by rsdw_user. Best on a different disk than rsdw_data_dir.
+rsdw_backup_dir: /srv/backup/dragonwilds
+
+# Number of archives rsdw-backup keeps. It only writes one when the world
+# changed, so with the hourly timer this is at least a week of play.
+rsdw_backup_keep: 168
+
+# When rsdw-backup.timer backs up the running world (systemd OnCalendar). It
+# also runs before every server start.
+rsdw_backup_on_calendar: hourly
+
 # UID and GID of the rsdw user inside the image, the server runs as it
 rsdw_container_gid: 1000
 rsdw_container_uid: 1000

@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Back up the RuneScape: Dragonwilds world
+
+[Timer]
+OnCalendar={{ rsdw_backup_on_calendar }}
+
+[Install]
+WantedBy=timers.target

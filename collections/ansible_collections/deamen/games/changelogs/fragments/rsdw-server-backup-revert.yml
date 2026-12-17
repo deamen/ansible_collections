@@ -1,0 +1,7 @@
+---
+minor_changes:
+  - >-
+    rsdw_server - add ``rsdw-backup``, which archives the world (``SaveGames/``) and ``DedicatedServer.ini`` to
+    ``rsdw_backup_dir`` before every server start and from the hourly ``rsdw-backup.timer``, only when the world
+    changed. Add ``rsdw-revert``, which restores the world from an archive or a copy of the data directory such as a
+    Btrfs snapshot. New variables ``rsdw_backup_dir``, ``rsdw_backup_keep`` and ``rsdw_backup_on_calendar``.

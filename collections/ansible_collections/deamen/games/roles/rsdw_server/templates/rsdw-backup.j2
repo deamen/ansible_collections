@@ -1,0 +1,82 @@
+#!/bin/bash
+# {{ ansible_managed }}
+#
+# Back up the RuneScape: Dragonwilds world (SaveGames/) and DedicatedServer.ini
+# to {{ rsdw_backup_dir }}.
+#
+# Usage: rsdw-backup [REASON]
+#
+# REASON goes into the archive name (default: manual). rsdw.service runs this
+# with "start" before every start, which includes the restart after an image
+# update, and rsdw-backup.timer runs it with "timer". An archive is only written
+# when the world differs from the newest one, so a crash loop or an idle server
+# doesn't push good backups out. The newest {{ rsdw_backup_keep }} archives are kept.
+#
+# The files are owned by the container's rsdw user as mapped on the host, so
+# they are read through `podman unshare`, where that user is UID {{ rsdw_container_uid }}.
+set -euo pipefail
+
+data_dir={{ rsdw_data_dir | quote }}
+backup_dir={{ rsdw_backup_dir | quote }}
+keep={{ rsdw_backup_keep | int }}
+reason=${1:-manual}
+paths=(SaveGames Config/LinuxServer/DedicatedServer.ini)
+
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+
+if [[ ! $reason =~ ^[a-z0-9-]+$ ]]; then
+  echo "REASON may only contain a-z, 0-9 and -" >&2
+  exit 2
+fi
+if [[ ! -d $backup_dir ]]; then
+  echo "Backup directory $backup_dir does not exist, is its disk mounted?" >&2
+  exit 1
+fi
+
+# Shared with rsdw-revert, so a backup never reads a half-restored world
+exec 9>"$backup_dir/.lock"
+flock 9
+
+if [[ ! -d $data_dir/SaveGames ]] || [[ -z $(ls -A "$data_dir/SaveGames") ]]; then
+  echo "No world in $data_dir/SaveGames yet, nothing to back up"
+  exit 0
+fi
+
+# An autosave renames the world to .sav.backup and then writes a new .sav, so
+# wait until nothing has been written for 10 seconds. Saves are 5 minutes apart.
+for _ in $(seq 1 12); do
+  [[ -z $(find "$data_dir/SaveGames" -type f -newermt '-10 seconds' -print -quit) ]] && break
+  sleep 5
+done
+
+cd "$data_dir"
+existing=()
+for p in "${paths[@]}"; do
+  [[ -e $p ]] && existing+=("$p")
+done
+
+# Content digest of the files, compared with the newest archive's
+digest=$(podman unshare sh -c 'find "$@" -type f -print0 | sort -z | xargs -0 sha256sum' sh "${existing[@]}" | sha256sum | cut -d' ' -f1)
+if [[ -f $backup_dir/.last-digest ]] && [[ $(cat "$backup_dir/.last-digest") == "$digest" ]]; then
+  echo "World unchanged since the newest backup, nothing to do"
+  exit 0
+fi
+
+name=rsdw-$(date +%Y%m%dT%H%M%S)-$reason.tar.gz
+tmp=$(mktemp -p "$backup_dir" .rsdw-XXXXXX.tar.gz)
+trap 'rm -f "$tmp"' EXIT
+podman unshare tar --numeric-owner -czf - "${existing[@]}" > "$tmp"
+tar -tzf "$tmp" > /dev/null
+mv "$tmp" "$backup_dir/$name"
+trap - EXIT
+(cd "$backup_dir" && sha256sum "$name" > "$name.sha256")
+echo "$digest" > "$backup_dir/.last-digest"
+echo "Backed up ${existing[*]} to $backup_dir/$name"
+
+# Keep the newest $keep archives
+cd "$backup_dir"
+mapfile -t old < <(ls -1t rsdw-*.tar.gz | tail -n +$((keep + 1)))
+for f in "${old[@]}"; do
+  rm -f -- "$f" "$f.sha256"
+  echo "Removed old backup $f"
+done

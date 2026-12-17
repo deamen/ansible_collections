@@ -23,6 +23,28 @@ argument_specs:
           - C(AdminPassword), which grants Server Management in the in-game pause menu. Left out of the ini when not set.
         type: str
         no_log: true
+      rsdw_backup_dir:
+        description:
+          - >-
+            Directory for the archives of C(SaveGames/) and C(DedicatedServer.ini) written by C(rsdw-backup).
+            It is owned by O(rsdw_user). Best on a different disk than O(rsdw_data_dir).
+        type: path
+        default: /srv/backup/dragonwilds
+        version_added: 1.1.0
+      rsdw_backup_keep:
+        description:
+          - Number of archives C(rsdw-backup) keeps. An archive is only written when the world changed.
+        type: int
+        default: 168
+        version_added: 1.1.0
+      rsdw_backup_on_calendar:
+        description:
+          - >-
+            systemd C(OnCalendar) expression for C(rsdw-backup.timer), which backs up the running world.
+            C(rsdw.service) also backs it up before every start, including the restart after an image update.
+        type: str
+        default: hourly
+        version_added: 1.1.0
       rsdw_container_gid:
         description:
           - GID of the C(rsdw) user inside the image.

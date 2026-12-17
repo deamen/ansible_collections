@@ -32,6 +32,18 @@ as the `podman` user.
   the server adds its own keys (`ServerGuid`, `PlatformPolicy`) and they are
   kept. The server writes the file back when it stops, so the role stops it
   before changing the file.
+- **Backups:** `~/.local/bin/rsdw-backup` archives `SaveGames/` and
+  `DedicatedServer.ini` to `rsdw_backup_dir`. It runs before every server start
+  (`ExecStartPre`, so also before the restart after an image update) and from
+  `rsdw-backup.timer` (`rsdw_backup_on_calendar`). It only writes an archive
+  when the world changed, waits until no autosave is in progress, and keeps the
+  newest `rsdw_backup_keep`. It reads the files through `podman unshare`,
+  because they belong to the container's user.
+- **Revert:** `~/.local/bin/rsdw-revert` restores `SaveGames/` from an archive,
+  or from any copy of `rsdw_data_dir` such as a Btrfs snapshot. It stops the
+  server, backs up the current world first (`pre-revert`), and starts the
+  server again if it was running. It doesn't restore `DedicatedServer.ini`,
+  which this role manages.
 - **Firewall:** UDP 7777 (game) and 8888 (beacon) are opened in
   `rsdw_firewalld_zone`, or in firewalld's default zone when it is not set.
 
@@ -102,7 +114,13 @@ systemctl --user status rsdw.service
 journalctl --user -u rsdw.service
 systemctl --user start rsdw-image-update.service                # check for an update now
 ~/image_builder/container/fedora/update_fedora-rsdw.sh --force  # rebuild now
+rsdw-backup                                   # back up the world now
+rsdw-revert                                   # list the backups
+rsdw-revert rsdw-20261217T173002-timer.tar.gz # revert to one, asks first
+rsdw-revert /srv/data/.snapshots/dragonwilds.20261218T0000  # from a snapshot
 ```
+
+To undo a revert, revert to the `pre-revert` archive it wrote.
 
 License
 -------
